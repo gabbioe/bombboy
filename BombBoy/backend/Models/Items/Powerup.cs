@@ -11,15 +11,25 @@ namespace BombBoy.Models.Items
 {
     public abstract class Powerup : IItem
     {
+        public const float DefaultDespawnSeconds = 30.0f;
+
         public int X { get; set; }
         public int Y { get; set; }
+        public float RemainingLifetime { get; set; } = DefaultDespawnSeconds;
         private int ID { get; set; }
 
         public Powerup(int x, int y)
         {
             X = x;
             Y = y;
+            RemainingLifetime = DefaultDespawnSeconds;
             ID = Random.Shared.Next(1000, 9999);
+        }
+
+        public bool TickLifetime(float deltaTime)
+        {
+            RemainingLifetime -= deltaTime;
+            return RemainingLifetime <= 0f;
         }
 
         public abstract string GetEmoji();
