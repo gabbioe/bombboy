@@ -5,6 +5,7 @@ using BombBoy.Models.Flyweight;
 using BombBoy.Models.GridEntities;
 using BombBoy.Models.ItemFactories;
 using BombBoy.Models.Items;
+using BombBoy.Models.Iterator;
 using BombBoy.Models.Memento;
 using BombBoy.Models.Tiles;
 using BombBoy.Models.Observer;
@@ -19,7 +20,7 @@ using System.Text.Json.Nodes;
 
 namespace BombBoy.Models
 {
-    public class Match : IGameEventSubject, IMatchVisitable
+    public class Match : IGameEventSubject, IMatchVisitable, IGameAggregate<IItem>, IGameAggregate<Player>
     {
         private readonly List<IGameEventObserver> _observers = new();
 
@@ -294,7 +295,13 @@ namespace BombBoy.Models
 
         public List<Player> GetAlivePlayers()
         {
-            return Players.Values.Where(p => p.IsAlive).ToList();
+            var alivePlayers = new List<Player>();
+            var aliveIterator = CreateAlivePlayerIterator();
+            while (aliveIterator.HasNext())
+            {
+                alivePlayers.Add(aliveIterator.Next());
+            }
+            return alivePlayers;
         }
 
         public List<Player> GetAllPlayersList()
@@ -304,17 +311,17 @@ namespace BombBoy.Models
 
         public int[]? AddPlayer(Player newPlayer)
         {
-            if (PlayerCount < 4 && AvailableStartingPositions.Count > 0)
+            if (Players.Count < 4 && AvailableStartingPositions.Count > 0)
             {
                 Players[newPlayer.Id] = newPlayer;
                 _buffCaretaker.SaveBaseline(newPlayer);
                 int locIndex = AvailableStartingPositions[0];
-                int[] playerLocation = StartingPositions[locIndex];
+                int[] playerLocation = StartingPositions[locIndex] ?? new[] { 1, 1 };
                 newPlayer.StartingLocation = locIndex;
                 AvailableStartingPositions.RemoveAt(0);
                 newPlayer.X = playerLocation[0];
                 newPlayer.Y = playerLocation[1];
-                PlayerCount++;
+                PlayerCount = Players.Count;
                 return playerLocation;
             }
 
@@ -327,8 +334,11 @@ namespace BombBoy.Models
             {
                 Players.Remove(playerId);
                 _buffCaretaker.RemovePlayer(playerId);
-                AvailableStartingPositions.Add(player.StartingLocation);
-                PlayerCount = Math.Max(0, PlayerCount - 1);
+                if (!AvailableStartingPositions.Contains(player.StartingLocation))
+                {
+                    AvailableStartingPositions.Add(player.StartingLocation);
+                }
+                PlayerCount = Players.Count;
                 return true;
             }
             return false;
@@ -336,7 +346,7 @@ namespace BombBoy.Models
 
         public bool AreAllPlayersDead()
         {
-            return Players.Count > 0 && Players.Values.All(p => !p.IsAlive);
+            return Players.Count > 0 && !CreateAlivePlayerIterator().HasNext();
         }
 
         public bool PlaceBomb(Player player, IExplosionStrategy? customStrategy = null)
@@ -406,6 +416,18 @@ namespace BombBoy.Models
                 }
             }
 
+            // despawn items after 30s on the ground using ActiveMapItemIterator
+            var activeItemIterator = CreateActiveItemIterator();
+            while (activeItemIterator.HasNext())
+            {
+                var item = activeItemIterator.Next();
+                if (item.TickLifetime(deltaTime))
+                {
+                    item.Destroy();
+                    _items.Remove(item);
+                }
+            }
+
             // item spawn timer
             _itemSpawnTimer += deltaTime;
             if (_itemSpawnTimer >= _itemSpawnInterval)
@@ -415,15 +437,35 @@ namespace BombBoy.Models
             }
         }
 
+        public IGameIterator<IItem> CreateIterator() => new ActiveMapItemIterator(_items);
+
+        IGameIterator<Player> IGameAggregate<Player>.CreateIterator() => new AlivePlayerIterator(Players);
+
+        public ActiveMapItemIterator CreateActiveItemIterator(int? filterX = null, int? filterY = null) =>
+            new ActiveMapItemIterator(_items, filterX, filterY);
+
+        public AlivePlayerIterator CreateAlivePlayerIterator(int? filterX = null, int? filterY = null) =>
+            new AlivePlayerIterator(Players, filterX, filterY);
+
         private void TrySpawnRandomItemOnFloor()
         {
-            // find a random floor tile
-            int x = _rand.Next(1, GameMap.GetX() - 1);
-            int y = _rand.Next(1, GameMap.GetY() - 1);
+            var availableFloorCoords = new List<(int X, int Y)>();
+            var floorIterator = GameMap.CreateFloorTileIterator();
 
-            if (GameMap.GetTile(x, y)?.Type == "Tile" && !_items.Any(i => i.X == x && i.Y == y))
+            while (floorIterator.HasNext())
             {
-                SpawnRandomItem(x, y);
+                var (x, y, _) = floorIterator.Next();
+                var itemAtTileIterator = CreateActiveItemIterator(x, y);
+                if (!itemAtTileIterator.HasNext())
+                {
+                    availableFloorCoords.Add((x, y));
+                }
+            }
+
+            if (availableFloorCoords.Count > 0)
+            {
+                var chosen = availableFloorCoords[_rand.Next(0, availableFloorCoords.Count)];
+                SpawnRandomItem(chosen.X, chosen.Y);
             }
         }
 
@@ -445,9 +487,10 @@ namespace BombBoy.Models
         // method to check for pickups
         public void CheckPickups(Player player)
         {
-            var item = _items.FirstOrDefault(i => i.X == player.X && i.Y == player.Y);
-            if (item != null)
+            var itemIterator = CreateActiveItemIterator(player.X, player.Y);
+            if (itemIterator.HasNext())
             {
+                var item = itemIterator.Next();
                 _buffCaretaker.SavePreBuffCheckpoint(player, item.GetType().Name);
                 item.Pickup(player);
                 _items.Remove(item);
@@ -458,9 +501,10 @@ namespace BombBoy.Models
         // method to handle item destruction by blasts
         public void DestroyItemsInBlast(int x, int y)
         {
-            var itemsToDestroy = _items.Where(i => i.X == x && i.Y == y).ToList();
-            foreach (var item in itemsToDestroy)
+            var itemIterator = CreateActiveItemIterator(x, y);
+            while (itemIterator.HasNext())
             {
+                var item = itemIterator.Next();
                 item.Destroy();
                 _items.Remove(item);
             }
@@ -535,9 +579,10 @@ namespace BombBoy.Models
                 }
             }
 
-            foreach (var item in _items)
+            var itemIterator = CreateActiveItemIterator();
+            while (itemIterator.HasNext())
             {
-                item.Accept(visitor);
+                itemIterator.Next().Accept(visitor);
             }
 
             foreach (var p in Players.Values)
@@ -566,12 +611,10 @@ namespace BombBoy.Models
                 // destroy items in blast
                 DestroyItemsInBlast(bx, by);
 
-                foreach (var p in Players.Values)
+                var hitPlayersIterator = CreateAlivePlayerIterator(bx, by);
+                while (hitPlayersIterator.HasNext())
                 {
-                    if (p.IsAlive && p.X == bx && p.Y == by)
-                    {
-                        ApplyBlastEffect(p, blast);
-                    }
+                    ApplyBlastEffect(hitPlayersIterator.Next(), blast);
                 }
 
                 var hitBomb = ActiveBombs.FirstOrDefault(b => b.X == bx && b.Y == by);

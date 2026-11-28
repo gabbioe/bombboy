@@ -1,3 +1,4 @@
+using BombBoy.Models.Iterator;
 using BombBoy.Models.Tiles;
 using BombBoy.Models.Visitor;
 using System;
@@ -5,7 +6,7 @@ using System.Text.Json;
 
 namespace BombBoy.Models;
 
-public class Map : IPrototype<Map>, IMatchVisitable
+public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int Y, BasicTile Tile)>
 {
     private int Size_X { get; set; }
 
@@ -133,6 +134,10 @@ public class Map : IPrototype<Map>, IMatchVisitable
 
 
     public void Accept(IMatchVisitor visitor) => visitor.VisitMap(this);
+
+    public IGameIterator<(int X, int Y, BasicTile Tile)> CreateIterator() => new FloorTileIterator(this);
+
+    public FloorTileIterator CreateFloorTileIterator() => new FloorTileIterator(this);
 
     public string ReturnMapToConsole()
     {

@@ -7,6 +7,8 @@ namespace BombBoy.Models.Items
     {
         int X { get; set; }
         int Y { get; set; }
+        float RemainingLifetime { get; set; }
+        bool TickLifetime(float deltaTime);
         string GetEmoji(); // for frontend representation
         void Pickup(Player player);
         void Destroy();
