@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
 
@@ -53,4 +54,5 @@ public sealed class KnightScatterLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitKnightScatter(this);
 }

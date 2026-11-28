@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
 
@@ -64,4 +65,5 @@ public sealed class HollowRingLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitHollowRing(this);
 }

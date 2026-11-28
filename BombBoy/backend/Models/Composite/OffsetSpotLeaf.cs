@@ -1,3 +1,5 @@
+using BombBoy.Models.Visitor;
+
 namespace BombBoy.Models.Composite;
 
 /// <summary>
@@ -40,4 +42,5 @@ public sealed class OffsetSpotLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitOffsetSpot(this);
 }

@@ -1,5 +1,6 @@
 using System;
 using BombBoy.Models.Strategies;
+using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
 
@@ -59,4 +60,5 @@ public sealed class ExplosionLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitExplosionLeaf(this);
 }
