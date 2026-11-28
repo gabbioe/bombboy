@@ -10,8 +10,11 @@ namespace BombBoy.Models.Items
     /// </summary>
     public abstract class Weapon : IItem
     {
+        public const float DefaultDespawnSeconds = 30.0f;
+
         public int X { get; set; }
         public int Y { get; set; }
+        public float RemainingLifetime { get; set; } = DefaultDespawnSeconds;
         public int UsesCount { get; set; }
         public int MaxUses { get; set; }
         private int ID { get; set; }
@@ -23,10 +26,17 @@ namespace BombBoy.Models.Items
         {
             X = x;
             Y = y;
+            RemainingLifetime = DefaultDespawnSeconds;
             MaxUses = maxUses;
             UsesCount = maxUses;
             ID = Random.Shared.Next(1000, 9999);
             Effect = effect ?? new FireExplosiveEffect();
+        }
+
+        public bool TickLifetime(float deltaTime)
+        {
+            RemainingLifetime -= deltaTime;
+            return RemainingLifetime <= 0f;
         }
 
         public abstract string GetEmoji();
