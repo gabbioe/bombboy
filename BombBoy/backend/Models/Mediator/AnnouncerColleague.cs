@@ -4,15 +4,15 @@ using BombBoy.Services;
 namespace BombBoy.Models.Mediator;
 
 /// <summary>
-/// 'ConcreteColleague3': Arena Announcer &amp; Telemetry Bot colleague.
-/// Responds to '!status' queries routed by the Mediator and broadcasts round milestones.
+/// ConcreteColleague 2: Arena announcer colleague.
+/// Responds to '/status' queries routed by the Mediator and broadcasts round milestones.
 /// </summary>
-public sealed class ArenaAnnouncerColleague : ChatColleague
+public sealed class AnnouncerColleague : ChatColleague
 {
     private readonly Match _match;
     private readonly RoundService _round;
 
-    public ArenaAnnouncerColleague(AbstractChatMediator mediator, Match match, RoundService round)
+    public AnnouncerColleague(ChatMediator mediator, Match match, RoundService round)
         : base(mediator, "colleague-announcer", "Announcer")
     {
         _match = match ?? throw new ArgumentNullException(nameof(match));
@@ -30,7 +30,7 @@ public sealed class ArenaAnnouncerColleague : ChatColleague
 
     public void AnnounceRoundStart(int roundNumber, string mapType)
     {
-        Send($"🔔 Round {roundNumber} started on {mapType.ToUpperInvariant()} map! Chat freely or use '/@name msg', '/bounty', '/status', '/help'.");
+        Send($"🔔 Round {roundNumber} started on {mapType.ToUpperInvariant()} map! Chat freely or use '/@name msg', '/status', '/help'.");
     }
 
     public void AnnounceRoundEnd(string winnerName, int roundNumber)

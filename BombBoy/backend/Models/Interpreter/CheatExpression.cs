@@ -1,16 +1,14 @@
 namespace BombBoy.Models.Interpreter;
 
 /// <summary>
-/// 'TerminalExpression' 1: Interprets cheat activation and undo tokens
-/// (e.g., "noclip", "infinitebombs", "godmode", "undo noclip").
-/// Bridges the Interpreter AST directly with the existing Command-based CheatService.
+/// TerminalExpression: Bridges cheat activation and undo commands to CheatService.
 /// </summary>
-public class CheatTerminalExpression : AbstractConsoleExpression
+public class CheatExpression : ConsoleExpression
 {
     private readonly string _cheatName;
     private readonly bool _isUndo;
 
-    public CheatTerminalExpression(string cheatName, bool isUndo = false)
+    public CheatExpression(string cheatName, bool isUndo = false)
     {
         _cheatName = (cheatName ?? string.Empty).Trim().ToLowerInvariant();
         _isUndo = isUndo;

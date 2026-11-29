@@ -61,7 +61,6 @@ namespace BombBoy.Models
         }
 
         public string CurrentMapType { get; private set; } = "normal";
-        public event Action<Player, Player?>? OnPlayerEliminated;
 
         #region Observer Pattern Implementation
         public void Attach(IGameEventObserver observer)
@@ -83,11 +82,8 @@ namespace BombBoy.Models
             }
         }
 
-        public void NotifyPlayerDied(Player victim, Player? killer)
-        {
+        public void NotifyPlayerDied(Player victim, Player? killer) =>
             NotifyObservers(obs => obs.OnPlayerDied(victim, killer));
-            OnPlayerEliminated?.Invoke(victim, killer);
-        }
 
         public void NotifyRoundEnded(Player? winner, int roundNumber, int totalRounds) =>
             NotifyObservers(obs => obs.OnRoundEnded(winner, roundNumber, totalRounds));
@@ -516,23 +512,6 @@ namespace BombBoy.Models
             AddEntityToGrid(x, y, bomb);
             NotifyBombPlanted(owner);
             return (x, y);
-        }
-
-        public int ClearDestructibleBlocks(int maxCount = 999)
-        {
-            int cleared = 0;
-            for (int x = 1; x < GameMap.GetX() - 1 && cleared < maxCount; x++)
-            {
-                for (int y = 1; y < GameMap.GetY() - 1 && cleared < maxCount; y++)
-                {
-                    if (GameMap.GetTile(x, y) is DestructableTile)
-                    {
-                        GameMap.DestroyTile(x, y);
-                        cleared++;
-                    }
-                }
-            }
-            return cleared;
         }
 
         private (int x, int y)? FindRandomOpenFloorTile(bool avoidItems)

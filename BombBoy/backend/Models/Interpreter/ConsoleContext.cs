@@ -5,8 +5,8 @@ using BombBoy.Services;
 namespace BombBoy.Models.Interpreter;
 
 /// <summary>
-/// The 'Context' participant in the DoFactory Interpreter pattern.
-/// Contains global information and input/output state external to the interpreter.
+/// Context participant in the Interpreter pattern.
+/// Holds input/output state and game references for console expressions.
 /// </summary>
 public class ConsoleContext
 {
@@ -27,21 +27,18 @@ public class ConsoleContext
     public Player Caller { get; }
     public Player TargetPlayer { get; set; }
     public Match Match { get; }
-    public RoundService Round { get; }
     public CheatService Cheats { get; }
 
     public ConsoleContext(
         string input,
         Player caller,
         Match match,
-        RoundService round,
         CheatService cheats)
     {
         Input = input ?? string.Empty;
         Caller = caller ?? throw new ArgumentNullException(nameof(caller));
         TargetPlayer = caller;
         Match = match ?? throw new ArgumentNullException(nameof(match));
-        Round = round ?? throw new ArgumentNullException(nameof(round));
         Cheats = cheats ?? throw new ArgumentNullException(nameof(cheats));
     }
 

@@ -4,15 +4,15 @@ using BombBoy.Models.Decorator;
 namespace BombBoy.Models.Interpreter;
 
 /// <summary>
-/// 'TerminalExpression' 2: Interprets stat and buff grant commands
+/// TerminalExpression: Grants stats or buffs to the target player
 /// (e.g., "give range 5", "give bombs 4", "give lives 3", "give shield 15", "give speed 1").
 /// </summary>
-public class GiveStatTerminalExpression : AbstractConsoleExpression
+public class GiveExpression : ConsoleExpression
 {
     private readonly string _statName;
     private readonly int _amount;
 
-    public GiveStatTerminalExpression(string statName, int amount)
+    public GiveExpression(string statName, int amount)
     {
         _statName = (statName ?? string.Empty).Trim().ToLowerInvariant();
         _amount = amount;

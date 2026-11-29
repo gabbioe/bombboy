@@ -168,11 +168,10 @@ namespace BombBoy.Models.Items
     {
         private static readonly (string key, Type checkType)[] CandidateShapes =
         {
-            ("ring", typeof(HollowRingLeaf)),
-            ("knight", typeof(KnightScatterLeaf)),
-            ("checker", typeof(CheckerboardLeaf)),
+            ("ring", typeof(RingLeaf)),
             ("diagonal", typeof(DiagonalExplosionStrategy)),
-            ("piercing", typeof(PiercingLineExplosionStrategy))
+            ("piercing", typeof(PiercingLineExplosionStrategy)),
+            ("area", typeof(AreaBoxExplosionStrategy))
         };
 
         public BombFusionPowerup(int x, int y) : base(x, y) { }
@@ -186,9 +185,9 @@ namespace BombBoy.Models.Items
 
             foreach (var (key, checkType) in CandidateShapes)
             {
-                bool alreadyPresent = current is CompositeExplosionStrategy comp
+                bool alreadyPresent = current is ExplosionComposite comp
                     ? comp.ContainsStrategyType(checkType)
-                    : current is ExplosionLeaf leaf
+                    : current is StrategyLeaf leaf
                         ? leaf.InnerStrategy.GetType() == checkType
                         : current.GetType() == checkType;
 
@@ -201,7 +200,7 @@ namespace BombBoy.Models.Items
             if (missingKeys.Count > 0)
             {
                 string chosenKey = missingKeys[Random.Shared.Next(missingKeys.Count)];
-                player.ApplyPowerUp(CompositeBombPresets.Fuse(current, chosenKey));
+                player.ApplyPowerUp(ExplosionPresets.Fuse(current, chosenKey));
             }
             else
             {

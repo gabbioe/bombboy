@@ -1,14 +1,14 @@
 namespace BombBoy.Models.Interpreter;
 
 /// <summary>
-/// 'TerminalExpression' 3: Interprets entity/item spawning commands on the arena grid
+/// TerminalExpression: Spawns an item or bomb on the arena grid
 /// (e.g., "spawn weapon", "spawn powerup", "spawn fusion", "spawn shield", "spawn bomb").
 /// </summary>
-public class SpawnTerminalExpression : AbstractConsoleExpression
+public class SpawnExpression : ConsoleExpression
 {
     private readonly string _entityKind;
 
-    public SpawnTerminalExpression(string entityKind)
+    public SpawnExpression(string entityKind)
     {
         _entityKind = (entityKind ?? "powerup").Trim().ToLowerInvariant();
     }
