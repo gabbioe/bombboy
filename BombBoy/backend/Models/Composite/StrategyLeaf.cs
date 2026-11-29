@@ -5,44 +5,34 @@ using BombBoy.Models.Visitor;
 namespace BombBoy.Models.Composite;
 
 /// <summary>
-/// Leaf 1: Adapts a stateless Flyweight <see cref="IExplosionStrategy"/> with extrinsic
-/// blast color/emoji, range modifier, and coordinate offset.
+/// Leaf 1: Wraps a stateless Flyweight <see cref="IExplosionStrategy"/> with blast emoji and range bonus.
 /// </summary>
-public sealed class ExplosionLeaf : IExplosionComponent
+public sealed class StrategyLeaf : IExplosionComponent
 {
     public IExplosionStrategy InnerStrategy { get; }
     public string Label { get; }
     public string BlastEmoji { get; }
     public string BombEmoji => "💣";
     public int RangeBonus { get; }
-    public int OffsetX { get; }
-    public int OffsetY { get; }
 
-    public ExplosionLeaf(
+    public StrategyLeaf(
         IExplosionStrategy innerStrategy,
         string? label = null,
         string blastEmoji = "💥",
-        int rangeBonus = 0,
-        int offsetX = 0,
-        int offsetY = 0)
+        int rangeBonus = 0)
     {
         InnerStrategy = innerStrategy ?? throw new ArgumentNullException(nameof(innerStrategy));
         Label = label ?? IExplosionComponent.Describe(innerStrategy);
         BlastEmoji = blastEmoji;
         RangeBonus = rangeBonus;
-        OffsetX = offsetX;
-        OffsetY = offsetY;
     }
 
     public void Explode(Map map, int originX, int originY, int range)
     {
-        int targetOriginX = originX + OffsetX;
-        int targetOriginY = originY + OffsetY;
-
-        if (!map.IsValidCoord(targetOriginX, targetOriginY))
+        if (!map.IsValidCoord(originX, originY))
             return;
 
-        var originTile = map.GetTile(targetOriginX, targetOriginY);
+        var originTile = map.GetTile(originX, originY);
         if (originTile == null || originTile.Type == "IndestructableTile")
             return;
 
@@ -51,7 +41,7 @@ public sealed class ExplosionLeaf : IExplosionComponent
         map.CurrentBlastEmoji = BlastEmoji;
         try
         {
-            InnerStrategy.Explode(map, targetOriginX, targetOriginY, effectiveRange);
+            InnerStrategy.Explode(map, originX, originY, effectiveRange);
         }
         finally
         {
@@ -60,5 +50,5 @@ public sealed class ExplosionLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
-    public void Accept(IExplosionVisitor visitor) => visitor.VisitExplosionLeaf(this);
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitStrategyLeaf(this);
 }

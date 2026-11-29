@@ -25,7 +25,7 @@ public class GameManager : IGameManager
     private readonly RoundService _round = new();
     private readonly PlayerService _players = new();
     private readonly CheatService _cheats = new();
-    private readonly ConsoleInterpreterClient _consoleInterpreter = new();
+    private readonly ConsoleInterpreter _consoleInterpreter = new();
     private readonly GameStateService _gameState = new();
     private readonly Match _match = new Match();
     private readonly LeaderboardObserver _leaderboard = new();
@@ -33,10 +33,9 @@ public class GameManager : IGameManager
     private readonly ExternalAudioEngine _audioEngine = new();
     private readonly ISoundEffectService _soundService;
     private readonly AudioObserver _audioObserver;
-    private readonly GameChatroomMediator _chatMediator;
-    private readonly BountyMasterColleague _bountyColleague;
-    private readonly ArenaAnnouncerColleague _announcerColleague;
-    private readonly SoundCueColleague _soundCueColleague;
+    private readonly ChatroomMediator _chatMediator;
+    private readonly AnnouncerColleague _announcerColleague;
+    private readonly SoundColleague _soundColleague;
 
     public event Action<string, float>? OnSoundEffectPlayed;
     public event Action<string, string, string, string>? OnChatMessageDelivered;
@@ -74,16 +73,12 @@ public class GameManager : IGameManager
         _match.Attach(_logger);
         _match.Attach(_audioObserver);
 
-        _chatMediator = new GameChatroomMediator(() => _round.Stage);
-        _bountyColleague = new BountyMasterColleague(_chatMediator, _match);
-        _announcerColleague = new ArenaAnnouncerColleague(_chatMediator, _match, _round);
-        _soundCueColleague = new SoundCueColleague(_chatMediator, _soundService);
+        _chatMediator = new ChatroomMediator();
+        _announcerColleague = new AnnouncerColleague(_chatMediator, _match, _round);
+        _soundColleague = new SoundColleague(_chatMediator, _soundService);
 
-        _chatMediator.Register(_bountyColleague);
         _chatMediator.Register(_announcerColleague);
-        _chatMediator.Register(_soundCueColleague);
-
-        _match.OnPlayerEliminated += (victim, killer) => _bountyColleague.CheckBountyClaimed(victim, killer);
+        _chatMediator.Register(_soundColleague);
     }
 
     public void SetSoundVolume(float volume) => _soundService.SetVolume(volume);
@@ -106,7 +101,7 @@ public class GameManager : IGameManager
             player.Y = startPos[1];
         }
 
-        var chatColleague = new PlayerChatColleague(
+        var chatColleague = new PlayerColleague(
             _chatMediator,
             player,
             (recipientId, senderName, msg, channel) => OnChatMessageDelivered?.Invoke(recipientId, senderName, msg, channel));
@@ -182,7 +177,6 @@ public class GameManager : IGameManager
         }
 
         _cheats.Clear();
-        _bountyColleague.ResetBounty();
         _match.ResetForNewRound(_round.SelectedMapType);
         _match.NotifyRoundStarted(_round.CurrentRound, _round.SelectedMapType);
         _announcerColleague.AnnounceRoundStart(_round.CurrentRound, _round.SelectedMapType);
@@ -221,7 +215,6 @@ public class GameManager : IGameManager
                 if (startNextRound)
                 {
                     _cheats.Clear();
-                    _bountyColleague.ResetBounty();
                     _match.ResetForNewRound(_round.SelectedMapType, useSameMap);
                     _match.NotifyRoundStarted(_round.CurrentRound, _round.SelectedMapType);
                     _announcerColleague.AnnounceRoundStart(_round.CurrentRound, _round.SelectedMapType);
@@ -287,7 +280,7 @@ public class GameManager : IGameManager
         if (!_players.TryGetPlayer(connectionId, out var caller) || caller == null)
             return "[Error] Caller player not found.";
 
-        var context = new ConsoleContext(commandLine, caller, _match, _round, _cheats);
+        var context = new ConsoleContext(commandLine, caller, _match, _cheats);
         return _consoleInterpreter.Execute(context);
     }
 

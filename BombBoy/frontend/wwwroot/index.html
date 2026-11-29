@@ -963,16 +963,12 @@
                         <option value="piercing">4. Piercing (Penetrating)</option>
                         <option value="floodfill">5. Flood Fill (BFS)</option>
                     </optgroup>
-                    <optgroup label="Standalone Geometric Leaves">
+                    <optgroup label="Standalone Geometric Leaf">
                         <option value="ring">6. 🔮 Hollow Ring (Leaf Only)</option>
-                        <option value="knight">7. ⚡ Knight Star (Leaf Only)</option>
-                        <option value="checker">8. ☢️ Checkerboard (Leaf Only)</option>
                     </optgroup>
                     <optgroup label="Composite Trees (Leaves Combined)">
-                        <option value="bullseye">9. ⚛️ Bullseye Crosshair (Ring + Center + Sights)</option>
-                        <option value="grandmaster">0. 🌌 Grandmaster Crown (Classic + Knights + Frost X)</option>
-                        <option value="biochecker">-. ☣️ Bio-Checkerboard (Checkerboard + Corner Pins)</option>
-                        <option value="doublering">=. ☯️ Frostfire Double-Ring (2 Rings + Piercing)</option>
+                        <option value="starburst">7. 🌌 Starburst (Cross + Frost X + Ring)</option>
+                        <option value="doublering">8. ☯️ Frostfire Double-Ring (2 Rings + Piercing)</option>
                     </optgroup>
                 </select>
             </div>
@@ -1080,24 +1076,23 @@
 
                 <div id="console-output-log"
                     style="background: #0d0f11; border: 1px solid #2b3137; border-radius: 4px; padding: 6px 8px; height: 175px; overflow-y: auto; font-family: Consolas, monospace; font-size: 11px; line-height: 1.4; color: #b8c4ce; white-space: pre-wrap; word-break: break-word;">
-<span style="color: #7f8c8d;">Chat freely, or use '/' for commands ('/@name msg', '/bounty', '/help')...</span></div>
+<span style="color: #7f8c8d;">Chat freely, or use '/' for commands ('/@name msg', '/status', '/help')...</span></div>
 
                 <div style="display: flex; gap: 4px;">
-                    <input id="cheat-input" type="text" placeholder="Chat, /@name, /bounty, or /noclip"
+                    <input id="cheat-input" type="text" placeholder="Chat, /@name, /status, or /noclip"
                         style="flex: 1; min-width: 0; background: #121416; color: #f0f0f0; border: 1px solid #3c444d; border-radius: 4px; padding: 6px 8px; font-family: Consolas, monospace; font-size: 11px; outline: none;"
                         onkeydown="handleConsoleKeyDown(event)" />
                     <button class="btn-action" style="padding: 6px 10px; font-size: 11px;" onclick="submitCheat()">Send</button>
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px;">
-                    <button type="button" onclick="fillAndRunConsole('/bounty')" title="Mediator: BountyMasterColleague" style="background: #2c2518; color: #f1c40f; border: 1px solid #6b531d; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">🎯 /bounty</button>
-                    <button type="button" onclick="fillAndRunConsole('/status')" title="Mediator: ArenaAnnouncerColleague" style="background: #172a31; color: #00e5ff; border: 1px solid #245363; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">📢 /status</button>
-                    <button type="button" onclick="fillAndRunConsole('GLHF everyone!')" title="Mediator: PlayerChatColleague" style="background: #252b31; color: #ecf0f1; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">💬 GLHF!</button>
+                    <button type="button" onclick="fillAndRunConsole('/status')" title="Mediator: AnnouncerColleague" style="background: #172a31; color: #00e5ff; border: 1px solid #245363; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">📢 /status</button>
+                    <button type="button" onclick="fillAndRunConsole('GLHF everyone!')" title="Mediator: PlayerColleague" style="background: #252b31; color: #ecf0f1; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">💬 GLHF!</button>
                     <button type="button" onclick="fillAndRunConsole('/help')" style="background: #252b31; color: #bdc3c7; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/help</button>
                     <button type="button" onclick="fillAndRunConsole('/noclip')" style="background: #252b31; color: #2ecc71; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/noclip</button>
                     <button type="button" onclick="fillAndRunConsole('/godmode')" style="background: #252b31; color: #2ecc71; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/godmode</button>
-                    <button type="button" onclick="fillAndRunConsole('/repeat 3 spawn fusion')" style="background: #252b31; color: #f39c12; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/repeat 3 fusion</button>
-                    <button type="button" onclick="fillAndRunConsole('/@all give range 4 ; spawn weapon')" style="background: #252b31; color: #3498db; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/@all range+wep</button>
+                    <button type="button" onclick="fillAndRunConsole('/spawn fusion')" style="background: #252b31; color: #f39c12; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/spawn fusion</button>
+                    <button type="button" onclick="fillAndRunConsole('/@all give range 4')" style="background: #252b31; color: #3498db; border: 1px solid #3a424a; border-radius: 3px; padding: 2px 5px; font-size: 10px; cursor: pointer;">/@all range 4</button>
                 </div>
 
                 <div id="active-cheats-list" style="margin-top: 4px; display: flex; flex-direction: column; gap: 5px;"></div>
@@ -1875,10 +1870,10 @@
 
         function isMediatorSlashCommand(rawText) {
             const lower = rawText.toLowerCase();
-            if (lower === "/bounty" || lower.startsWith("/bounty ") || lower === "/status") {
+            if (lower === "/status") {
                 return true;
             }
-            if (lower.startsWith("/@") && !rawText.includes(";")) {
+            if (lower.startsWith("/@")) {
                 const firstWord = lower.split(/\s+/)[0];
                 const interpreterScopes = new Set(["/@all", "/@alive", "/@enemies", "/@me"]);
                 return !interpreterScopes.has(firstWord);
@@ -1897,7 +1892,7 @@
 
             if (!connection || connection.state !== signalR.HubConnectionState.Connected) return;
 
-            // '/' commands (except Mediator chat directives '/bounty', '/status', '/@PlayerName') -> Interpreter + Command
+            // '/' commands (except Mediator chat directives '/status', '/@PlayerName') -> Interpreter + Command
             if (rawText.startsWith("/") && !isMediatorSlashCommand(rawText)) {
                 const cmdBody = rawText.slice(1).trim();
                 appendConsoleLog(`> /${cmdBody}`, "#f39c12");
@@ -1915,21 +1910,15 @@
                 return;
             }
 
-            // Plain chat OR Mediator slash commands ('/bounty', '/status', '/@PlayerName <msg>')
+            // Plain chat OR Mediator slash commands ('/status', '/@PlayerName <msg>')
             connection.invoke("SendChatMessage", rawText)
                 .catch(err => console.error("SendChatMessage error:", err));
         }
 
         connection.on("ReceiveChatMessage", (senderName, message, channel) => {
             switch (channel) {
-                case "Ghost":
-                    appendConsoleLog(`[👻 Ghost] ${senderName}: ${message}`, "#bb8fce");
-                    break;
                 case "Whisper":
                     appendConsoleLog(`[🔒 Whisper] ${senderName}: ${message}`, "#ff80ab");
-                    break;
-                case "Bounty":
-                    appendConsoleLog(`[Bounty] ${message}`, "#f1c40f");
                     break;
                 case "Announcer":
                     appendConsoleLog(`[Announcer] ${message}`, "#00e5ff");
@@ -2007,12 +1996,8 @@
             if (event.key === "4") { onStrategyChange("piercing"); return; }
             if (event.key === "5") { onStrategyChange("floodfill"); return; }
             if (event.key === "6") { onStrategyChange("ring"); return; }
-            if (event.key === "7") { onStrategyChange("knight"); return; }
-            if (event.key === "8") { onStrategyChange("checker"); return; }
-            if (event.key === "9") { onStrategyChange("bullseye"); return; }
-            if (event.key === "0") { onStrategyChange("grandmaster"); return; }
-            if (event.key === "-") { onStrategyChange("biochecker"); return; }
-            if (event.key === "=") { onStrategyChange("doublering"); return; }
+            if (event.key === "7") { onStrategyChange("starburst"); return; }
+            if (event.key === "8") { onStrategyChange("doublering"); return; }
 
             if (event.code === "Space" || event.key === " ") {
                 event.preventDefault();

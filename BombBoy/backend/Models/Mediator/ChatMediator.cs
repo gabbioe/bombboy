@@ -1,10 +1,9 @@
 namespace BombBoy.Models.Mediator;
 
 /// <summary>
-/// The 'Mediator' abstract class participant in the DoFactory Mediator pattern.
-/// Defines the contract for communication between ChatColleague objects.
+/// Mediator abstract class in the Mediator pattern.
 /// </summary>
-public abstract class AbstractChatMediator
+public abstract class ChatMediator
 {
     public abstract void Register(ChatColleague colleague);
     public abstract void Unregister(string colleagueId);

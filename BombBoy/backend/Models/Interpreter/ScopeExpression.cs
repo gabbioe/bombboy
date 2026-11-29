@@ -5,15 +5,15 @@ using System.Linq;
 namespace BombBoy.Models.Interpreter;
 
 /// <summary>
-/// 'NonterminalExpression' 3 (Rule: &lt;scopedExpr&gt; ::= ("@all" | "@alive" | "@enemies" | "@me") &lt;expr&gt; ).
-/// Resolves target players in ConsoleContext and delegates Interpret(context) to its child expression for each player.
+/// NonterminalExpression: Resolves target players (@all, @alive, @enemies, @me, @name)
+/// and interprets the inner expression for each matched player.
 /// </summary>
-public class TargetScopeNonterminalExpression : AbstractConsoleExpression
+public class ScopeExpression : ConsoleExpression
 {
     private readonly string _scope;
-    private readonly AbstractConsoleExpression _expression;
+    private readonly ConsoleExpression _expression;
 
-    public TargetScopeNonterminalExpression(string scope, AbstractConsoleExpression expression)
+    public ScopeExpression(string scope, ConsoleExpression expression)
     {
         _scope = (scope ?? "@me").Trim().ToLowerInvariant();
         _expression = expression ?? throw new ArgumentNullException(nameof(expression));

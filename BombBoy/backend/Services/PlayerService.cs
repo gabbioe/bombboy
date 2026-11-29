@@ -70,23 +70,15 @@ public sealed class PlayerService
         {
             string norm = strategyName.Trim().ToLowerInvariant();
 
-            // Standalone Composite Leaf shapes
+            // Standalone Composite Leaf shape
             if (norm == "ring" || norm == "hollowring" || norm == "6")
-                return new HollowRingLeaf("HollowRing", blastEmoji: "🔮", baseRadius: 2);
-            if (norm == "knight" || norm == "knightstar" || norm == "7")
-                return new KnightScatterLeaf("KnightStar", blastEmoji: "⚡");
-            if (norm == "checker" || norm == "checkerboard" || norm == "8")
-                return new CheckerboardLeaf("Checkerboard", blastEmoji: "☢️", baseRadius: 2, parity: 0);
+                return new RingLeaf("HollowRing", blastEmoji: "🔮", baseRadius: 2);
 
             // Multi-shape Composite Trees
-            if (norm.Contains("star") || norm.Contains("bull") || norm == "9")
-                return CompositeBombPresets.CreatePlasmaStarburst();
-            if (norm.Contains("cata") || norm.Contains("grand") || norm == "0")
-                return CompositeBombPresets.CreateArcaneCataclysm();
-            if (norm.Contains("clus") || norm.Contains("biocheck") || norm == "-")
-                return CompositeBombPresets.CreateBioCluster();
-            if (norm.Contains("frost") || norm.Contains("double") || norm.Contains("vort") || norm == "=")
-                return CompositeBombPresets.CreateFrostfireVortex();
+            if (norm.Contains("star") || norm == "7")
+                return ExplosionPresets.CreateStarburst();
+            if (norm.Contains("double") || norm.Contains("vort") || norm == "8")
+                return ExplosionPresets.CreateDoubleRing();
         }
 
         return ExplosionStrategyFlyweightFactory.GetStrategy(strategyName);

@@ -3,17 +3,17 @@ using System;
 namespace BombBoy.Models.Mediator;
 
 /// <summary>
-/// The 'Colleague' abstract class participant in the DoFactory Mediator pattern.
-/// Each colleague holds a reference only to its AbstractChatMediator, never to other colleagues directly.
+/// Colleague abstract class in the Mediator pattern.
+/// Each colleague holds a reference only to its ChatMediator, never to other colleagues directly.
 /// </summary>
 public abstract class ChatColleague
 {
-    protected AbstractChatMediator mediator;
+    protected ChatMediator mediator;
 
     public string Id { get; }
     public string Name { get; }
 
-    protected ChatColleague(AbstractChatMediator mediator, string id, string name)
+    protected ChatColleague(ChatMediator mediator, string id, string name)
     {
         this.mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         Id = id ?? throw new ArgumentNullException(nameof(id));

@@ -4,11 +4,9 @@ using BombBoy.Models.Visitor;
 namespace BombBoy.Models.Composite;
 
 /// <summary>
-/// Leaf 2: Hollow Perimeter Ring shape.
-/// Spawns blasts ONLY along the outer square perimeter at distance R from origin
-/// (leaving inner tiles untouched to create bullseyes and shockwave halos).
+/// Leaf 2: Hollow square perimeter ring blast at distance R from the bomb origin.
 /// </summary>
-public sealed class HollowRingLeaf : IExplosionComponent
+public sealed class RingLeaf : IExplosionComponent
 {
     public string Label { get; }
     public string BlastEmoji { get; }
@@ -16,7 +14,7 @@ public sealed class HollowRingLeaf : IExplosionComponent
     public int BaseRadius { get; }
     public bool ScaleWithRange { get; }
 
-    public HollowRingLeaf(
+    public RingLeaf(
         string label = "HollowRing",
         string blastEmoji = "🔮",
         int baseRadius = 2,
@@ -65,5 +63,5 @@ public sealed class HollowRingLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
-    public void Accept(IExplosionVisitor visitor) => visitor.VisitHollowRing(this);
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitRingLeaf(this);
 }

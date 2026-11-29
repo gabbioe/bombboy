@@ -6,33 +6,23 @@ using BombBoy.Models.Visitor;
 namespace BombBoy.Models.Composite;
 
 /// <summary>
-/// Composite node in the Composite Pattern (Safetiness variant).
-/// Stores child <see cref="IExplosionComponent"/> nodes (either <see cref="ExplosionLeaf"/> leaves
-/// or nested <see cref="CompositeExplosionStrategy"/> sub-trees) and executes them uniformly.
+/// Composite node in the Composite pattern (Safetiness variant).
+/// Stores child <see cref="IExplosionComponent"/> nodes (leaves or nested composites) and executes them uniformly.
 /// </summary>
-public class CompositeExplosionStrategy : IExplosionComponent
+public class ExplosionComposite : IExplosionComponent
 {
     private readonly List<IExplosionComponent> _children = new();
 
     public string Name { get; }
     public string BombEmoji { get; }
 
-    public CompositeExplosionStrategy(string name = "Combo", string bombEmoji = "⚛️")
+    public ExplosionComposite(string name = "Combo", string bombEmoji = "⚛️")
     {
         Name = name;
         BombEmoji = bombEmoji;
     }
 
-    public CompositeExplosionStrategy(string name, string bombEmoji, IEnumerable<IExplosionComponent> initialChildren)
-        : this(name, bombEmoji)
-    {
-        foreach (var child in initialChildren)
-        {
-            Add(child);
-        }
-    }
-
-    // --- Child Management (SAFETINESS: declared only on Composite, not on IExplosionComponent) ---
+    // --- Child Management (SAFETINESS: declared only on ExplosionComposite, not on IExplosionComponent) ---
 
     public void Add(IExplosionComponent component)
     {
@@ -43,10 +33,7 @@ public class CompositeExplosionStrategy : IExplosionComponent
         _children.Add(component);
     }
 
-    public bool Remove(IExplosionComponent component)
-    {
-        return _children.Remove(component);
-    }
+    public bool Remove(IExplosionComponent component) => _children.Remove(component);
 
     public IReadOnlyList<IExplosionComponent> GetChildren() => _children.AsReadOnly();
 
@@ -62,13 +49,10 @@ public class CompositeExplosionStrategy : IExplosionComponent
 
     public void Accept(IExplosionVisitor visitor) => visitor.VisitComposite(this);
 
-    public string GetPatternDescription()
-    {
-        if (_children.Count == 0)
-            return Name;
-
-        return $"{Name} [{string.Join(" + ", _children.Select(c => c.GetPatternDescription()))}]";
-    }
+    public string GetPatternDescription() =>
+        _children.Count == 0
+            ? Name
+            : $"{Name} [{string.Join(" + ", _children.Select(c => c.GetPatternDescription()))}]";
 
     public bool ContainsStrategyType(Type strategyType)
     {
@@ -77,10 +61,10 @@ public class CompositeExplosionStrategy : IExplosionComponent
             if (child.GetType() == strategyType)
                 return true;
 
-            if (child is ExplosionLeaf leaf && leaf.InnerStrategy.GetType() == strategyType)
+            if (child is StrategyLeaf leaf && leaf.InnerStrategy.GetType() == strategyType)
                 return true;
 
-            if (child is CompositeExplosionStrategy nested && nested.ContainsStrategyType(strategyType))
+            if (child is ExplosionComposite nested && nested.ContainsStrategyType(strategyType))
                 return true;
         }
         return false;
