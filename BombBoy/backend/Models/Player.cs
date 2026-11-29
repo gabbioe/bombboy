@@ -110,6 +110,7 @@ public class Player : IMatchVisitable
             ["BombCount"] = BombCount,
             ["BombRange"] = BombRange,
             ["BombStrategy"] = IExplosionComponent.Describe(ActiveBombStrategy),
+            ["BombPowerRating"] = IExplosionComponent.EstimatePower(ActiveBombStrategy, BombRange),
             ["State"] = State.StateName,
             ["StateEmoji"] = State.StatusEmoji
         };
