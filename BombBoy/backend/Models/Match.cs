@@ -1,6 +1,7 @@
 using Bombboy.Models.MapBuilders;
 using Bombboy.Models.Tiles;
 using BombBoy.Models.Bridge;
+using BombBoy.Models.ChainOfResponsibility;
 using BombBoy.Models.Flyweight;
 using BombBoy.Models.GridEntities;
 using BombBoy.Models.ItemFactories;
@@ -38,11 +39,24 @@ namespace BombBoy.Models
         private List<IItem> _items = new List<IItem>();
         private IAbstractItemFactory _itemFactory;
         private readonly PlayerBuffCaretaker _buffCaretaker = new();
+        private readonly IBlastHitHandler _blastHitChain;
         private Random _rand = new Random();
 
         public Match(IAbstractItemFactory? itemFactory = null)
         {
             _itemFactory = itemFactory ?? new BasicItemFactory();
+
+            var aliveGuard = new AliveGuardHandler();
+            var frostHandler = new FrostBlastHandler();
+            var survivalHandler = new SurvivalAndBuffClearHandler();
+            var deathHandler = new PlayerDeathHandler();
+
+            aliveGuard
+                .SetNext(frostHandler)
+                .SetNext(survivalHandler)
+                .SetNext(deathHandler);
+
+            _blastHitChain = aliveGuard;
         }
 
         public string CurrentMapType { get; private set; } = "normal";
@@ -119,47 +133,21 @@ namespace BombBoy.Models
 
         public bool ApplyDamage(Player victim, Player? killer)
         {
-            if (!victim.IsAlive) return false;
-
-            int previousLives = victim.Lives;
-            bool died = victim.TakeDamage();
-            if (died)
-            {
-                NotifyPlayerDied(victim, killer);
-            }
-            else
-            {
-                if (victim.Lives < previousLives)
-                {
-                    // Player survived by losing an extra life: restore baseline Memento to clear accumulated buffs
-                    int remainingLives = victim.Lives;
-                    _buffCaretaker.ClearAllBuffs(victim);
-                    victim.Lives = remainingLives;
-                }
-                NotifyPlayerDamaged(victim, killer);
-            }
-            return died;
+            var context = new BlastHitContext(victim, killer, null, this, _buffCaretaker);
+            _blastHitChain.Handle(context);
+            return context.VictimDied;
         }
 
         public void ApplyBlastEffect(Player victim, Blast blast)
         {
-            if (!victim.IsAlive) return;
-
             Player? attacker = null;
             if (!string.IsNullOrEmpty(blast.OwnerId))
             {
                 Players.TryGetValue(blast.OwnerId, out attacker);
             }
 
-            if (blast.IsFrost)
-            {
-                FrostFreezeEffect.ApplyFreezeToPlayer(victim);
-                NotifyPlayerDamaged(victim, attacker);
-            }
-            else
-            {
-                ApplyDamage(victim, attacker);
-            }
+            var context = new BlastHitContext(victim, attacker, blast, this, _buffCaretaker);
+            _blastHitChain.Handle(context);
         }
 
         public string GetMapStringFormat()
@@ -588,7 +576,11 @@ namespace BombBoy.Models
             if (!tileIsClear)
                 return false;
 
-            var bomb = new Bomb(tx, ty, player.BombRange, player.ActiveBombStrategy, player.Id, blastEmoji);
+            var strategy = blastEmoji == "❄️"
+                ? ExplosionStrategyFlyweightFactory.GetStrategy("classic")
+                : player.ActiveBombStrategy;
+
+            var bomb = new Bomb(tx, ty, player.BombRange, strategy, player.Id, blastEmoji);
             ActiveBombs.Add(bomb);
             AddEntityToGrid(tx, ty, bomb);
             return true;
