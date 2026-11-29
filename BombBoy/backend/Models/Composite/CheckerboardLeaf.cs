@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
 
@@ -58,4 +59,5 @@ public sealed class CheckerboardLeaf : IExplosionComponent
     }
 
     public string GetPatternDescription() => Label;
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitCheckerboard(this);
 }

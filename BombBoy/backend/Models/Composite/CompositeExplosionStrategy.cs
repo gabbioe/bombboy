@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
 
@@ -58,6 +59,8 @@ public class CompositeExplosionStrategy : IExplosionComponent
             child.Explode(map, originX, originY, range);
         }
     }
+
+    public void Accept(IExplosionVisitor visitor) => visitor.VisitComposite(this);
 
     public string GetPatternDescription()
     {
