@@ -171,7 +171,8 @@ namespace BombBoy.Models.Items
             ("ring", typeof(RingLeaf)),
             ("diagonal", typeof(DiagonalExplosionStrategy)),
             ("piercing", typeof(PiercingLineExplosionStrategy)),
-            ("area", typeof(AreaBoxExplosionStrategy))
+            ("area", typeof(AreaBoxExplosionStrategy)),
+            ("floodfill", typeof(FloodFillExplosionStrategy))
         };
 
         public BombFusionPowerup(int x, int y) : base(x, y) { }

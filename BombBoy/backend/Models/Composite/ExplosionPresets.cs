@@ -4,49 +4,54 @@ using BombBoy.Models.Strategies;
 namespace BombBoy.Models.Composite;
 
 /// <summary>
-/// Builds nested Composite explosion trees and handles dynamic Bomb Fusion upgrades.
+/// Builds nested Composite explosion trees exclusively from RingLeaf and the original Flyweight strategies.
 /// </summary>
 public static class ExplosionPresets
 {
     /// <summary>
-    /// Depth-2 Nested Composite: Starburst (nested Cross + FrostX core combined with an outer VoidRing).
+    /// Depth-2 Nested Composite: Starburst ((Classic + Diagonal) + HollowRing).
     /// </summary>
     public static ExplosionComposite CreateStarburst()
     {
-        var crossCore = new ExplosionComposite("StarCore", bombEmoji: "🌌");
+        //IExplosionComponent tree = new ExplosionComposite("Test");
+        //tree.Add(new RingLeaf());
+        //IExplosionComponent leaf = new RingLeaf();
+        //leaf.Add(new RingLeaf());
+
+        var crossCore = new ExplosionComposite("CrossAndDiagonal", bombEmoji: "🌌");
         crossCore.Add(new StrategyLeaf(
             ExplosionStrategyFlyweightFactory.GetStrategy("classic"),
-            label: "VoidCross",
-            blastEmoji: "🔮"));
+            label: "Classic",
+            blastEmoji: "💥"));
         crossCore.Add(new StrategyLeaf(
             ExplosionStrategyFlyweightFactory.GetStrategy("diagonal"),
-            label: "FrostX",
-            blastEmoji: "❄️",
-            rangeBonus: 2));
+            label: "Diagonal",
+            blastEmoji: "⚡",
+            rangeBonus: 1));
 
         var starburst = new ExplosionComposite("Starburst", bombEmoji: "🌌");
         starburst.Add(crossCore);
-        starburst.Add(new RingLeaf("VoidRing", blastEmoji: "⚡", baseRadius: 2));
+        starburst.Add(new RingLeaf("HollowRing", blastEmoji: "🔮", baseRadius: 2));
         return starburst;
     }
 
     /// <summary>
-    /// Depth-2 Nested Composite: DoubleRing (nested inner + outer rings bridged by piercing beams).
+    /// Depth-2 Nested Composite: DoubleRing ((HollowRing r=1 + HollowRing r=3) + Piercing).
     /// </summary>
     public static ExplosionComposite CreateDoubleRing()
     {
         var dualRings = new ExplosionComposite("DualRings", bombEmoji: "☯️");
-        dualRings.Add(new RingLeaf("InnerFire", blastEmoji: "💥", baseRadius: 1, scaleWithRange: false));
-        dualRings.Add(new RingLeaf("OuterFrost", blastEmoji: "❄️", baseRadius: 3, scaleWithRange: true));
+        dualRings.Add(new RingLeaf("HollowRing(1)", blastEmoji: "💥", baseRadius: 1, scaleWithRange: false));
+        dualRings.Add(new RingLeaf("HollowRing(3)", blastEmoji: "🔮", baseRadius: 3, scaleWithRange: true));
 
-        var vortex = new ExplosionComposite("DoubleRing", bombEmoji: "☯️");
-        vortex.Add(dualRings);
-        vortex.Add(new StrategyLeaf(
+        var doubleRing = new ExplosionComposite("DoubleRing", bombEmoji: "☯️");
+        doubleRing.Add(dualRings);
+        doubleRing.Add(new StrategyLeaf(
             ExplosionStrategyFlyweightFactory.GetStrategy("piercing"),
-            label: "PlasmaBridge",
+            label: "Piercing",
             blastEmoji: "⚡",
             rangeBonus: 2));
-        return vortex;
+        return doubleRing;
     }
 
     /// <summary>
@@ -60,10 +65,11 @@ public static class ExplosionPresets
 
         IExplosionComponent newShape = fusionKey switch
         {
-            "ring"     => new RingLeaf("VoidRing", blastEmoji: "🔮", baseRadius: 2),
-            "diagonal" => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("diagonal"), "FrostX", "❄️", rangeBonus: 2),
-            "area"     => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("area"), "AreaBox", "💥"),
-            _          => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("piercing"), "PlasmaLance", "⚡", rangeBonus: 2)
+            "ring"      => new RingLeaf("HollowRing", blastEmoji: "🔮", baseRadius: 2),
+            "diagonal"  => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("diagonal"), "Diagonal", "⚡", rangeBonus: 1),
+            "area"      => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("area"), "AreaBox", "💥"),
+            "floodfill" => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("floodfill"), "FloodFill", "☢️"),
+            _           => new StrategyLeaf(ExplosionStrategyFlyweightFactory.GetStrategy("piercing"), "Piercing", "⚡", rangeBonus: 1)
         };
 
         var fused = new ExplosionComposite("Fused", bombEmoji: "⚛️");
