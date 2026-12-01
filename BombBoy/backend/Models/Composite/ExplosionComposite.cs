@@ -23,7 +23,6 @@ public class ExplosionComposite : IExplosionComponent
         BombEmoji = bombEmoji;
     }
 
-    // --- Child Management (SAFETINESS: declared only on ExplosionComposite, not on IExplosionComponent) ---
 
     public void Add(IExplosionComponent component)
     {
@@ -38,7 +37,6 @@ public class ExplosionComposite : IExplosionComponent
 
     public IReadOnlyList<IExplosionComponent> GetChildren() => _children.AsReadOnly();
 
-    // --- Uniform Component Operations ---
 
     public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
