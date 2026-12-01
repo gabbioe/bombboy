@@ -1,3 +1,4 @@
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Tiles;
 
 namespace BombBoy.Models.Strategies;
@@ -16,10 +17,10 @@ public class DiagonalExplosionStrategy : IExplosionStrategy
         (-1, -1)  // Up-Left
     };
 
-    public void Explode(Map map, int originX, int originY, int range)
+    public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
         // 1. Center explosion
-        map.SpawnBlast(originX, originY);
+        mediator.SpawnBlast(originX, originY, ownerId, blastEmoji);
 
         // 2. Diagonal raycasting
         foreach (var (dx, dy) in DiagonalDirections)
@@ -29,10 +30,10 @@ public class DiagonalExplosionStrategy : IExplosionStrategy
                 int targetX = originX + (dx * r);
                 int targetY = originY + (dy * r);
 
-                if (!map.IsValidCoord(targetX, targetY))
+                if (!mediator.IsInsideArena(targetX, targetY))
                     break;
 
-                var tile = map.GetTile(targetX, targetY);
+                var tile = mediator.GetTile(targetX, targetY);
                 if (tile == null)
                     break;
 
@@ -42,7 +43,7 @@ public class DiagonalExplosionStrategy : IExplosionStrategy
 
                 bool isDestructible = tile is DestructableTile;
 
-                map.SpawnBlast(targetX, targetY);
+                mediator.SpawnBlast(targetX, targetY, ownerId, blastEmoji);
 
                 // Ray stops after hitting a breakable block
                 if (isDestructible)

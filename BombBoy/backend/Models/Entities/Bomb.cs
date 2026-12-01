@@ -2,9 +2,10 @@ namespace BombBoy.Models.GridEntities;
 
 using BombBoy.Models.Composite;
 using BombBoy.Models.Flyweight;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Strategies;
 
-public class Bomb : Entity
+public class Bomb : Entity, IArenaColleague
 {
     public int X { get; set; }
     public int Y { get; set; }
@@ -12,6 +13,9 @@ public class Bomb : Entity
     public float Timer { get; set; } = 3.0f; // 3 seconds until detonation
     public string OwnerId { get; set; }
     public string BlastEmoji { get; set; } = "💥";
+
+    public IArenaMediator? Mediator { get; private set; }
+    public void SetMediator(IArenaMediator? mediator) => Mediator = mediator;
 
     // Strategy / Composite Pattern Context
     public IExplosionStrategy Strategy { get; set; }
@@ -42,21 +46,21 @@ public class Bomb : Entity
         return Timer <= 0;
     }
 
-    public void Detonate(Map map)
+    public void Detonate(IArenaMediator? mediatorOverride = null)
     {
-        map.CurrentBlastOwnerId = OwnerId;
-        map.CurrentBlastEmoji = BlastEmoji;
-        map.BeginDetonation();
+        var activeMediator = mediatorOverride ?? Mediator;
+        if (activeMediator == null)
+            return;
+
+        activeMediator.BeginDetonation();
         try
         {
             // Delegate explosion to the strategy (Leaf or Composite tree)
-            Strategy.Explode(map, X, Y, Range);
+            Strategy.Explode(activeMediator, X, Y, Range, OwnerId, BlastEmoji);
         }
         finally
         {
-            map.EndDetonation();
-            map.CurrentBlastEmoji = "💥";
-            map.CurrentBlastOwnerId = null;
+            activeMediator.EndDetonation();
         }
     }
 }

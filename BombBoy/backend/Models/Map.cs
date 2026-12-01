@@ -1,4 +1,5 @@
 using BombBoy.Models.Iterator;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Tiles;
 using BombBoy.Models.Visitor;
 using System;
@@ -7,20 +8,16 @@ using System.Text.Json;
 
 namespace BombBoy.Models;
 
-public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int Y, BasicTile Tile)>
+public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int Y, BasicTile Tile)>, IArenaColleague
 {
     private int Size_X { get; set; }
 
     private int Size_Y { get; set; }
 
     private BasicTile[,] MapTileGrid = null!;
-    private HashSet<(int x, int y)>? _activeDetonationTiles;
 
-    public string? CurrentBlastOwnerId { get; set; }
-    public string CurrentBlastEmoji { get; set; } = "💥";
-    public event Action<int, int, int>? OnBlastSpawned;
-    public event Action<int, int, int, string?>? OnBlastSpawnedWithOwner;
-    public event Action<int, int>? OnBlockDestroyed;
+    public IArenaMediator? Mediator { get; private set; }
+    public void SetMediator(IArenaMediator? mediator) => Mediator = mediator;
 
     public MapTileFactory Factory;
 
@@ -101,8 +98,23 @@ public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int 
         if (MapTileGrid[x, y] is DestructableTile)
         {
             MapTileGrid[x, y] = Factory.CreateFloorTile();
-            OnBlockDestroyed?.Invoke(x, y); // trigger item spawn
+            Mediator?.NotifyBlockDestroyed(x, y);
         }
+    }
+
+    public bool DamageTile(int x, int y)
+    {
+        if (!IsValidCoord(x, y) || MapTileGrid[x, y] == null)
+            return false;
+
+        if (MapTileGrid[x, y].DoDamage())
+        {
+            MapTileGrid[x, y] = Factory.CreateFloorTile();
+            Mediator?.NotifyBlockDestroyed(x, y);
+            return true;
+        }
+
+        return false;
     }
 
     public bool CheckIfCanMove(int x, int y)
@@ -113,37 +125,6 @@ public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int 
     public bool IsValidCoord(int x, int y)
     {
         return x >= 0 && x < Size_X && y >= 0 && y < Size_Y;
-    }
-
-    public void BeginDetonation()
-    {
-        _activeDetonationTiles = new HashSet<(int x, int y)>();
-    }
-
-    public void EndDetonation()
-    {
-        _activeDetonationTiles = null;
-    }
-
-    public void SpawnBlast(int x, int y, int durationTicks = 10)
-    {
-        // 1. Boundary check
-        if (!IsValidCoord(x, y)) return;
-        if (MapTileGrid[x, y] == null) return;
-        // 2. Do not spawn blast on indestructible borders or pillars
-        if (MapTileGrid[x, y].Type == "IndestructableTile") return;
-        // 2b. Deduplicate overlapping coordinates within a single Composite bomb detonation
-        if (_activeDetonationTiles != null && !_activeDetonationTiles.Add((x, y))) return;
-        // 3. If it's a destructible block, damage it and turn it into floor
-        if (MapTileGrid[x, y].DoDamage())
-        {
-            MapTileGrid[x, y] = Factory.CreateFloorTile();
-            // notify Match to potentially spawn an item
-            OnBlockDestroyed?.Invoke(x, y);
-        }
-        // 4. Notify Match to add the Blast entity above this tile
-        OnBlastSpawned?.Invoke(x, y, durationTicks);
-        OnBlastSpawnedWithOwner?.Invoke(x, y, durationTicks, CurrentBlastOwnerId);
     }
 
 
@@ -192,9 +173,7 @@ public class Map : IPrototype<Map>, IMatchVisitable, IGameAggregate<(int X, int 
                 clone.MapTileGrid[i, j] = this.MapTileGrid[i, j].Clone();
             }
         }
-        clone.OnBlastSpawned = null;
-        clone.OnBlastSpawnedWithOwner = null;
-        clone.OnBlockDestroyed = null;
+        clone.Mediator = null;
         return clone;
     }
 }

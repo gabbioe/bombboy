@@ -3,6 +3,7 @@ using BombBoy.Models.Decorator;
 using BombBoy.Models.Flyweight;
 using BombBoy.Models.GridEntities;
 using BombBoy.Models.Items;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Memento;
 using BombBoy.Models.State;
 using BombBoy.Models.Strategies;
@@ -12,8 +13,10 @@ using System.Text.Json.Nodes;
 
 namespace BombBoy.Models;
 
-public class Player : IMatchVisitable
+public class Player : IMatchVisitable, IArenaColleague
 {
+    public IArenaMediator? Mediator { get; private set; }
+    public void SetMediator(IArenaMediator? mediator) => Mediator = mediator;
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = "Player";
     public int X { get; set; } = 0;
@@ -121,8 +124,16 @@ public class Player : IMatchVisitable
     public void Accept(IMatchVisitor visitor) => visitor.VisitPlayer(this);
     public Bomb PlantBomb(int x, int y)
     {
-        return new Bomb(x, y, BombRange, ActiveBombStrategy, Id);
+        var bomb = new Bomb(x, y, BombRange, ActiveBombStrategy, Id);
+        bomb.SetMediator(Mediator);
+        return bomb;
     }
+
+    public bool TryPlaceBomb(IExplosionStrategy? customStrategy = null) =>
+        Mediator?.TryPlaceBomb(this, customStrategy) ?? false;
+
+    public void UseEquippedWeapon() =>
+        CurrentWeapon?.Use(this, Mediator);
     public void ApplyPowerUp(IExplosionStrategy newStrategy)
     {
         ActiveBombStrategy = newStrategy;

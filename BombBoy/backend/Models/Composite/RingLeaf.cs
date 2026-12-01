@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
@@ -26,39 +27,30 @@ public sealed class RingLeaf : IExplosionComponent
         ScaleWithRange = scaleWithRange;
     }
 
-    public void Explode(Map map, int originX, int originY, int range)
+    public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
         int radius = ScaleWithRange ? BaseRadius + Math.Max(0, range - 1) : BaseRadius;
-        string previousEmoji = map.CurrentBlastEmoji;
-        map.CurrentBlastEmoji = BlastEmoji;
 
-        try
+        if (radius == 0)
         {
-            if (radius == 0)
-            {
-                map.SpawnBlast(originX, originY);
-                return;
-            }
+            mediator.SpawnBlast(originX, originY, ownerId, BlastEmoji);
+            return;
+        }
 
-            for (int dx = -radius; dx <= radius; dx++)
+        for (int dx = -radius; dx <= radius; dx++)
+        {
+            for (int dy = -radius; dy <= radius; dy++)
             {
-                for (int dy = -radius; dy <= radius; dy++)
+                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                    continue;
+
+                int tx = originX + dx;
+                int ty = originY + dy;
+                if (mediator.IsInsideArena(tx, ty))
                 {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
-                        continue;
-
-                    int tx = originX + dx;
-                    int ty = originY + dy;
-                    if (map.IsValidCoord(tx, ty))
-                    {
-                        map.SpawnBlast(tx, ty);
-                    }
+                    mediator.SpawnBlast(tx, ty, ownerId, BlastEmoji);
                 }
             }
-        }
-        finally
-        {
-            map.CurrentBlastEmoji = previousEmoji;
         }
     }
 

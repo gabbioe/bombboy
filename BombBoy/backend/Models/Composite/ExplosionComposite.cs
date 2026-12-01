@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Visitor;
 
 namespace BombBoy.Models.Composite;
@@ -39,11 +40,11 @@ public class ExplosionComposite : IExplosionComponent
 
     // --- Uniform Component Operations ---
 
-    public void Explode(Map map, int originX, int originY, int range)
+    public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
         foreach (var child in _children)
         {
-            child.Explode(map, originX, originY, range);
+            child.Explode(mediator, originX, originY, range, ownerId, blastEmoji);
         }
     }
 

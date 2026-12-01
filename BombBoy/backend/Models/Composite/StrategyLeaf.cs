@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Strategies;
 using BombBoy.Models.Visitor;
 
@@ -27,26 +28,17 @@ public sealed class StrategyLeaf : IExplosionComponent
         RangeBonus = rangeBonus;
     }
 
-    public void Explode(Map map, int originX, int originY, int range)
+    public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
-        if (!map.IsValidCoord(originX, originY))
+        if (!mediator.IsInsideArena(originX, originY))
             return;
 
-        var originTile = map.GetTile(originX, originY);
+        var originTile = mediator.GetTile(originX, originY);
         if (originTile == null || originTile.Type == "IndestructableTile")
             return;
 
         int effectiveRange = Math.Max(1, range + RangeBonus);
-        string previousEmoji = map.CurrentBlastEmoji;
-        map.CurrentBlastEmoji = BlastEmoji;
-        try
-        {
-            InnerStrategy.Explode(map, originX, originY, effectiveRange);
-        }
-        finally
-        {
-            map.CurrentBlastEmoji = previousEmoji;
-        }
+        InnerStrategy.Explode(mediator, originX, originY, effectiveRange, ownerId, BlastEmoji);
     }
 
     public string GetPatternDescription() => Label;

@@ -7,6 +7,7 @@ using BombBoy.Models.GridEntities;
 using BombBoy.Models.ItemFactories;
 using BombBoy.Models.Items;
 using BombBoy.Models.Iterator;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Memento;
 using BombBoy.Models.Tiles;
 using BombBoy.Models.Observer;
@@ -41,11 +42,15 @@ namespace BombBoy.Models
         private IAbstractItemFactory _itemFactory;
         private readonly PlayerBuffCaretaker _buffCaretaker = new();
         private readonly IBlastHitHandler _blastHitChain;
+        private readonly ArenaMediator _arenaMediator;
         private Random _rand = new Random();
+
+        public IArenaMediator ArenaMediator => _arenaMediator;
 
         public Match(IAbstractItemFactory? itemFactory = null)
         {
             _itemFactory = itemFactory ?? new BasicItemFactory();
+            _arenaMediator = new ArenaMediator(this);
 
             var aliveGuard = new AliveGuardHandler();
             var frostHandler = new FrostBlastHandler();
@@ -162,8 +167,8 @@ namespace BombBoy.Models
             GameMap = builder.GetResult();
             Console.WriteLine(GameMap.ReturnMapToJSon());
             _mapPrototype = GameMap.DeepCopy();
-            // subscribe to Block Destroyed event to spawn items
-            SubscribeMapevents(GameMap);
+            // Register map as an arena colleague with the mediator
+            _arenaMediator.RegisterMap(GameMap);
 
             StartingPositions[0] = new[] { 1, 1 };
             StartingPositions[1] = new[] { 1, GameMap.GetX() -2 };
@@ -258,7 +263,7 @@ namespace BombBoy.Models
             if (useSameMap && _mapPrototype != null)
             {
                 GameMap = _mapPrototype.DeepCopy();
-                SubscribeMapevents(GameMap);
+                _arenaMediator.RegisterMap(GameMap);
             }
             else
             {
@@ -302,6 +307,7 @@ namespace BombBoy.Models
             if (Players.Count < 4 && AvailableStartingPositions.Count > 0)
             {
                 Players[newPlayer.Id] = newPlayer;
+                _arenaMediator.RegisterPlayer(newPlayer);
                 _buffCaretaker.SaveBaseline(newPlayer);
                 int locIndex = AvailableStartingPositions[0];
                 int[] playerLocation = StartingPositions[locIndex] ?? new[] { 1, 1 };
@@ -320,6 +326,7 @@ namespace BombBoy.Models
         {
             if (Players.TryGetValue(playerId, out var player))
             {
+                _arenaMediator.UnregisterPlayer(playerId);
                 Players.Remove(playerId);
                 _buffCaretaker.RemovePlayer(playerId);
                 if (!AvailableStartingPositions.Contains(player.StartingLocation))
@@ -337,25 +344,8 @@ namespace BombBoy.Models
             return Players.Count > 0 && !CreateAlivePlayerIterator().HasNext();
         }
 
-        public bool PlaceBomb(Player player, IExplosionStrategy? customStrategy = null)
-        {
-            if (!player.CanAct)
-                return false;
-
-            int playerCurrentBombs = ActiveBombs.Count(b => b.OwnerId == player.Id);
-            if (playerCurrentBombs >= player.BombCount)
-                return false;
-            if (ActiveBombs.Any(b => b.X == player.X && b.Y == player.Y))
-                return false;
-
-            var strategy = customStrategy ?? player.ActiveBombStrategy ?? ExplosionStrategyFlyweightFactory.GetStrategy("classic");
-            player.ActiveBombStrategy = strategy;
-            var bomb = new Bomb(player.X, player.Y, player.BombRange, strategy, player.Id);
-            ActiveBombs.Add(bomb);
-            AddEntityToGrid(bomb.X, bomb.Y, bomb);
-            NotifyBombPlanted(player);
-            return true;
-        }
+        public bool PlaceBomb(Player player, IExplosionStrategy? customStrategy = null) =>
+            _arenaMediator.TryPlaceBomb(player, customStrategy);
 
         // method to spawn items when a block is destroyed
         public void OnBlockDestroyed(int x, int y)
@@ -387,7 +377,7 @@ namespace BombBoy.Models
                 var bomb = ActiveBombs[i];
                 if (bomb.Tick(deltaTime))
                 {
-                    bomb.Detonate(GameMap);
+                    bomb.Detonate(_arenaMediator);
                     NotifyBombExploded(bomb.X, bomb.Y);
                     RemoveEntityFromGrid(bomb.X, bomb.Y, bomb);
                     ActiveBombs.RemoveAt(i);
@@ -469,6 +459,7 @@ namespace BombBoy.Models
                 newItem = _itemFactory.CreateWeapon(x, y);
             }
             _items.Add(newItem);
+            _arenaMediator.RegisterItem(newItem);
             NotifyItemSpawned(x, y);
         }
 
@@ -496,6 +487,7 @@ namespace BombBoy.Models
                 return null;
 
             _items.Add(item);
+            _arenaMediator.RegisterItem(item);
             NotifyItemSpawned(x, y);
             return (x, y);
         }
@@ -508,6 +500,7 @@ namespace BombBoy.Models
 
             var (x, y) = spot.Value;
             var bomb = new Bomb(x, y, owner.BombRange, owner.ActiveBombStrategy, owner.Id);
+            _arenaMediator.RegisterBomb(bomb);
             ActiveBombs.Add(bomb);
             AddEntityToGrid(x, y, bomb);
             NotifyBombPlanted(owner);
@@ -590,29 +583,16 @@ namespace BombBoy.Models
             }
         }
 
-        public bool TrySpawnThrownBomb(Player player, int tx, int ty, string blastEmoji = "💥")
-        {
-            bool tileIsClear = GameMap.IsValidCoord(tx, ty)
-                && GameMap.CheckIfCanMove(tx, ty)
-                && !ActiveBombs.Any(b => b.X == tx && b.Y == ty);
+        public bool TrySpawnThrownBomb(Player player, int tx, int ty, string blastEmoji = "💥") =>
+            _arenaMediator.TrySpawnThrownBomb(player, tx, ty, blastEmoji);
 
-            if (!tileIsClear)
-                return false;
-
-            var strategy = blastEmoji == "❄️"
-                ? ExplosionStrategyFlyweightFactory.GetStrategy("classic")
-                : player.ActiveBombStrategy;
-
-            var bomb = new Bomb(tx, ty, player.BombRange, strategy, player.Id, blastEmoji);
-            ActiveBombs.Add(bomb);
-            AddEntityToGrid(tx, ty, bomb);
-            return true;
-        }
-
-        // weapon usage logic (delegates to Weapon Template Method)
+        // weapon usage logic (delegates through Player -> Weapon -> IArenaMediator)
         public void UseWeapon(Player player)
         {
-            player.CurrentWeapon?.Use(player, this, GameMap);
+            if (player.Mediator == null)
+                _arenaMediator.RegisterPlayer(player);
+
+            player.UseEquippedWeapon();
         }
 
         public void Accept(IMatchVisitor visitor)
@@ -648,30 +628,59 @@ namespace BombBoy.Models
             return visitor.BuildCombinedJson(AreAllPlayersDead(), Players.Count, ToConsole);
         }
 
-        private void SubscribeMapevents(Map map)
+        internal bool TryGetPlayer(string playerId, out Player? player) =>
+            Players.TryGetValue(playerId, out player);
+
+        internal bool HasActiveBombAt(int x, int y) =>
+            ActiveBombs.Any(b => b.X == x && b.Y == y);
+
+        internal Bomb? CreateAndRegisterBomb(
+            int x,
+            int y,
+            int range,
+            IExplosionStrategy strategy,
+            string ownerId,
+            string blastEmoji = "💥",
+            bool checkPlayerLimits = false,
+            Player? owner = null)
         {
-            map.OnBlockDestroyed += OnBlockDestroyed;
-            map.OnBlastSpawnedWithOwner += (bx, by, durationTicks, ownerId) =>
+            if (checkPlayerLimits && owner != null)
             {
-                var blast = new Blast(bx, by, 0.5f, ownerId, map.CurrentBlastEmoji);
-                AddEntityToGrid(bx, by, blast);
-                ActiveBlasts.Add(blast);
+                int playerCurrentBombs = ActiveBombs.Count(b => b.OwnerId == owner.Id);
+                if (playerCurrentBombs >= owner.BombCount)
+                    return null;
+                if (ActiveBombs.Any(b => b.X == x && b.Y == y))
+                    return null;
+            }
 
-                // destroy items in blast
-                DestroyItemsInBlast(bx, by);
+            var bomb = new Bomb(x, y, range, strategy, ownerId, blastEmoji);
+            ActiveBombs.Add(bomb);
+            AddEntityToGrid(x, y, bomb);
+            return bomb;
+        }
 
-                var hitPlayersIterator = CreateAlivePlayerIterator(bx, by);
-                while (hitPlayersIterator.HasNext())
-                {
-                    ApplyBlastEffect(hitPlayersIterator.Next(), blast);
-                }
+        internal void RegisterBlastEntity(Blast blast)
+        {
+            AddEntityToGrid(blast.X, blast.Y, blast);
+            ActiveBlasts.Add(blast);
+        }
 
-                var hitBomb = ActiveBombs.FirstOrDefault(b => b.X == bx && b.Y == by);
-                if (hitBomb != null)
-                {
-                    hitBomb.DoDamage();
-                }
-            };
+        internal void ApplyBlastToPlayersAt(int x, int y, Blast blast)
+        {
+            var hitPlayersIterator = CreateAlivePlayerIterator(x, y);
+            while (hitPlayersIterator.HasNext())
+            {
+                ApplyBlastEffect(hitPlayersIterator.Next(), blast);
+            }
+        }
+
+        internal void TriggerBombChainReactionAt(int x, int y)
+        {
+            var hitBomb = ActiveBombs.FirstOrDefault(b => b.X == x && b.Y == y);
+            if (hitBomb != null)
+            {
+                hitBomb.DoDamage();
+            }
         }
 
     }

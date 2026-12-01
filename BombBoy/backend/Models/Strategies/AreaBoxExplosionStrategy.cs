@@ -1,4 +1,5 @@
 using System;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Tiles;
 
 namespace BombBoy.Models.Strategies;
@@ -9,7 +10,7 @@ namespace BombBoy.Models.Strategies;
 /// </summary>
 public class AreaBoxExplosionStrategy : IExplosionStrategy
 {
-    public void Explode(Map map, int originX, int originY, int range)
+    public void Explode(IArenaMediator mediator, int originX, int originY, int range, string? ownerId = null, string blastEmoji = "💥")
     {
         // Radius: minimum 1 (gives a 3x3 box), expands with higher range
         int radius = Math.Max(1, Math.Min(range, 2));
@@ -21,10 +22,10 @@ public class AreaBoxExplosionStrategy : IExplosionStrategy
                 int targetX = originX + dx;
                 int targetY = originY + dy;
 
-                if (!map.IsValidCoord(targetX, targetY))
+                if (!mediator.IsInsideArena(targetX, targetY))
                     continue;
 
-                var tile = map.GetTile(targetX, targetY);
+                var tile = mediator.GetTile(targetX, targetY);
                 if (tile == null)
                     continue;
 
@@ -32,7 +33,7 @@ public class AreaBoxExplosionStrategy : IExplosionStrategy
                 if (tile.Type == "IndestructableTile")
                     continue;
 
-                map.SpawnBlast(targetX, targetY);
+                mediator.SpawnBlast(targetX, targetY, ownerId, blastEmoji);
             }
         }
     }

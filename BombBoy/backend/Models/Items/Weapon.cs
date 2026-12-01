@@ -1,5 +1,6 @@
 using BombBoy.Models;
 using BombBoy.Models.Bridge;
+using BombBoy.Models.Mediator;
 using BombBoy.Models.Tiles;
 using BombBoy.Models.Visitor;
 
@@ -8,7 +9,7 @@ namespace BombBoy.Models.Items
     /// <summary>
     /// Abstract Template Class defining the invariant weapon execution algorithm.
     /// </summary>
-    public abstract class Weapon : IItem
+    public abstract class Weapon : IItem, IArenaColleague
     {
         public const float DefaultDespawnSeconds = 30.0f;
 
@@ -18,6 +19,9 @@ namespace BombBoy.Models.Items
         public int UsesCount { get; set; }
         public int MaxUses { get; set; }
         private int ID { get; set; }
+
+        public IArenaMediator? Mediator { get; private set; }
+        public void SetMediator(IArenaMediator? mediator) => Mediator = mediator;
 
         // Bridge Implementor Reference
         public IWeaponEffect Effect { get; set; }
@@ -50,17 +54,21 @@ namespace BombBoy.Models.Items
         /// Template Method (non-virtual/final): defines the fixed skeleton for using any weapon.
         /// Subclasses customize targeting and payload delivery without altering the overall lifecycle.
         /// </summary>
-        public void Use(Player player, Match match, Map map)
+        public void Use(Player player, IArenaMediator? mediatorOverride = null)
         {
             if (!CanUse(player))
                 return;
 
-            match.NotifyWeaponUsed(player, GetType().Name);
+            var activeMediator = mediatorOverride ?? Mediator ?? player.Mediator;
+            if (activeMediator == null)
+                return;
+
+            activeMediator.NotifyWeaponUsed(player, GetType().Name);
             ConsumeUse();
 
             var (dx, dy) = GetDirectionOffset(player.Direction);
-            List<(int x, int y)> targetTiles = SelectTargetTiles(player, map, dx, dy);
-            ApplyWeaponPayload(player, match, map, targetTiles);
+            List<(int x, int y)> targetTiles = SelectTargetTiles(player, activeMediator, dx, dy);
+            ApplyWeaponPayload(player, activeMediator, targetTiles);
 
             OnAfterUse(player);
         }
@@ -82,10 +90,10 @@ namespace BombBoy.Models.Items
         };
 
         // Primitive operation 1: subclasses define which coordinates the weapon affects
-        protected abstract List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy);
+        protected abstract List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy);
 
         // Primitive operation 2: subclasses define what happens on the selected coordinates
-        protected abstract void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles);
+        protected abstract void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles);
 
         // Hook: unequip weapon once depleted
         protected virtual void OnAfterUse(Player player)
@@ -97,7 +105,7 @@ namespace BombBoy.Models.Items
         }
 
         // Shared helpers for concrete weapon subclasses
-        protected static List<(int x, int y)> TraceBeamTiles(Player player, Map map, int dx, int dy, int maxRange)
+        protected static List<(int x, int y)> TraceBeamTiles(Player player, IArenaMediator mediator, int dx, int dy, int maxRange)
         {
             var targets = new List<(int x, int y)>();
             if (dx == 0 && dy == 0)
@@ -107,9 +115,9 @@ namespace BombBoy.Models.Items
             int cy = player.Y + dy;
             int range = 0;
 
-            while (map.IsValidCoord(cx, cy) && range < maxRange)
+            while (mediator.IsInsideArena(cx, cy) && range < maxRange)
             {
-                var tile = map.GetTile(cx, cy);
+                var tile = mediator.GetTile(cx, cy);
                 if (tile == null || tile.Type == "IndestructableTile")
                     break;
 
@@ -125,30 +133,30 @@ namespace BombBoy.Models.Items
             return targets;
         }
 
-        protected static List<(int x, int y)> SelectThrowTarget(Player player, Map map, int dx, int dy, int distance)
+        protected static List<(int x, int y)> SelectThrowTarget(Player player, IArenaMediator mediator, int dx, int dy, int distance)
         {
             int tx = player.X + (dx * distance);
             int ty = player.Y + (dy * distance);
 
-            if (map.IsValidCoord(tx, ty) && map.CheckIfCanMove(tx, ty))
+            if (mediator.CanMoveTo(tx, ty))
                 return new List<(int x, int y)> { (tx, ty) };
 
             return new List<(int x, int y)>();
         }
 
-        protected void ApplyEffectToTargets(Player player, Map map, List<(int x, int y)> targetTiles)
+        protected void ApplyEffectToTargets(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles)
         {
             foreach (var (x, y) in targetTiles)
             {
-                Effect.Apply(player, map, x, y);
+                Effect.Apply(player, mediator, x, y);
             }
         }
 
-        protected void SpawnThrownBombs(Player player, Match match, List<(int x, int y)> targetTiles)
+        protected void SpawnThrownBombs(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles)
         {
             foreach (var (x, y) in targetTiles)
             {
-                match.TrySpawnThrownBomb(player, x, y, Effect.VisualEmoji);
+                mediator.TrySpawnThrownBomb(player, x, y, Effect.VisualEmoji);
             }
         }
 
@@ -169,11 +177,11 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "🔫";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
-            TraceBeamTiles(player, map, dx, dy, BeamRange);
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
+            TraceBeamTiles(player, mediator, dx, dy, BeamRange);
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            ApplyEffectToTargets(player, map, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            ApplyEffectToTargets(player, mediator, targetTiles);
     }
 
     // 2. Concrete sealed long-range frost laser weapon (3 tiles)
@@ -186,11 +194,11 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "🍧";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
-            TraceBeamTiles(player, map, dx, dy, BeamRange);
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
+            TraceBeamTiles(player, mediator, dx, dy, BeamRange);
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            ApplyEffectToTargets(player, map, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            ApplyEffectToTargets(player, mediator, targetTiles);
     }
 
     // 3. Concrete sealed mid-range throwable bomb weapon (2 tiles)
@@ -202,11 +210,11 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "🧨";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
-            SelectThrowTarget(player, map, dx, dy, ThrowDistance);
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
+            SelectThrowTarget(player, mediator, dx, dy, ThrowDistance);
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            SpawnThrownBombs(player, match, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            SpawnThrownBombs(player, mediator, targetTiles);
     }
 
     // 4. Concrete sealed frost throwable bomb weapon (2 tiles)
@@ -219,11 +227,11 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "⚪";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
-            SelectThrowTarget(player, map, dx, dy, ThrowDistance);
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
+            SelectThrowTarget(player, mediator, dx, dy, ThrowDistance);
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            SpawnThrownBombs(player, match, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            SpawnThrownBombs(player, mediator, targetTiles);
     }
 
     // 5. Concrete sealed close-range melee weapon (adjacent tile)
@@ -233,11 +241,11 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "🔪";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
             new() { (player.X + dx, player.Y + dy) };
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            ApplyEffectToTargets(player, map, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            ApplyEffectToTargets(player, mediator, targetTiles);
     }
 
     // 6. Concrete sealed close-range frost melee weapon (adjacent tile, 2 uses)
@@ -248,10 +256,10 @@ namespace BombBoy.Models.Items
 
         public override string GetEmoji() => "🍦";
 
-        protected override List<(int x, int y)> SelectTargetTiles(Player player, Map map, int dx, int dy) =>
+        protected override List<(int x, int y)> SelectTargetTiles(Player player, IArenaMediator mediator, int dx, int dy) =>
             new() { (player.X + dx, player.Y + dy) };
 
-        protected override void ApplyWeaponPayload(Player player, Match match, Map map, List<(int x, int y)> targetTiles) =>
-            ApplyEffectToTargets(player, map, targetTiles);
+        protected override void ApplyWeaponPayload(Player player, IArenaMediator mediator, List<(int x, int y)> targetTiles) =>
+            ApplyEffectToTargets(player, mediator, targetTiles);
     }
 }

@@ -11,7 +11,7 @@ public sealed class DrowningState : IPlayerState
 {
     private float _remainingDrownTime;
 
-    public DrowningState(float drownDelaySeconds = 1.0f)
+    public DrowningState(float drownDelaySeconds = 0.1f)
     {
         _remainingDrownTime = drownDelaySeconds;
     }

@@ -1,39 +1,63 @@
-# macOS system files
+# OS metadata
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+[Dd]esktop.ini
 .DS_Store
 ._*
+.Spotlight-V100
+.Trashes
+*~
 Library/
 **/.local/
 
-# Visual Studio / VS Code / Rider
+# Visual Studio / VS Code / JetBrains Rider
 **/.vs/
 **/.vscode/
-.idea/
-*.user
-*.userossc
+**/.idea/
 *.suo
+*.user
+*.userosscache
 *.sln.docstates
+*.DotSettings.user
+*.swp
 
-# Build outputs in ANY directory
+# .NET build, publish, and benchmark outputs
 **/[Bb]in/
 **/[Oo]bj/
 **/[Dd]ebug/
 **/[Rr]elease/
+**/[Oo]ut/
+**/[Pp]ublish/
+artifacts/
+BenchmarkDotNet.Artifacts/
 *.dll
 *.exe
 *.pdb
+*.cache
+*.log
 
-# NuGet
+# NuGet and restore artifacts
 *.nupkg
+*.snupkg
 **/packages/*
 !**/packages/build/
+project.lock.json
+project.fragment.lock.json
+*.nuget.props
+*.nuget.targets
 
-# Secrets / Environment
+# Secrets, environment files, and dev certificates
 *.env
 *.env.*
 appsettings.Development.json
+appsettings.*.local.json
+*.pfx
+*.cer
 
 # Test results and coverage reports
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 *.coverage
 *.coveragexml
+coverage*/
